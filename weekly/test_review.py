@@ -2,7 +2,7 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-from review import grade, pacing, report, sample
+from review import grade, midmonth, pacing, report, sample
 
 
 class ReviewTests(unittest.TestCase):
@@ -167,6 +167,20 @@ class ReviewTests(unittest.TestCase):
             rows + "\n",
             Path(__file__).with_name("cases.md").read_text(encoding="utf-8"),
         )
+
+    def test_value_check_precedes_proposal(self):
+        for data in (sample(), midmonth()):
+            text = report(data)
+            for term in ("同じ価値", "粗利", "継続率", "商品別の許容CPA"):
+                self.assertLess(text.index(term), text.index("**試す案**"))
+
+    def test_trial_does_not_establish_causality(self):
+        for data, base, trial in ((sample(), 56, 57), (midmonth(), 77, 78)):
+            text = report(data)
+            self.assertIn(f"維持案の{base}.0件は未観測の試算", text)
+            self.assertIn(f"実績が試算の{trial}.0件", text)
+            for term in ("断定できません", "追加増額は保留", "計上確定", "販促", "検索需要", "他の変更", "比較期間を延ばし"):
+                self.assertIn(term, text)
 
     def test_published_result(self):
         expected = Path(__file__).with_name("result.md").read_text(encoding="utf-8")

@@ -327,7 +327,11 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         if end.day + window == calendar.monthrange(end.year, end.month)[1]
         else "翌日から"
     )
+    baseline = sum(amount / rate for amount, rate in zip(base, rates))
+    trial = baseline + moves[1] / rates[good] - moves[1] / rates[bad]
     lines += [
+        "",
+        "各商品の初回購入1件を同じ価値と仮定します。粗利や継続率が異なる場合は、配分を変える前に商品別の許容CPAを確認します。",
         "",
         f"**試す案**　{rows[bad]['name']}から{rows[good]['name']}へ最小の変更額 {yen(moves[1])} を移す。"
         "追加枠でも今週の平均CPAが続く仮定なので、小さく試して増額余地を確かめる。",
@@ -358,6 +362,10 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         "",
         f"縮小する部分のCPAを {yen(high)} と仮定すると、追加分のCPAがこれ以上なら購入増は見込めない。"
         f"翌日は消化額と配信状態を確認。{window}日分の計上確定後に合計購入数とCPAを再評価し、悪化時は元の配分も検討する。",
+        "",
+        f"維持案の{float(baseline):.1f}件は未観測の試算です。変更後の実績が試算の{float(trial):.1f}件と一致しても、"
+        "差を配分変更の効果とは断定できません。追加増額は保留し、計上確定後に販促、検索需要、同時期の他の変更を確認します。"
+        "同じ曜日構成で比較期間を延ばし、再評価します。",
     ]
 
 
