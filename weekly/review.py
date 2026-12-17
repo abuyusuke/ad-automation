@@ -1,4 +1,4 @@
-"""同一案件・月内の連続する2週と、残り7日間の費用案を比較する。"""
+"""連続する2週の実績と当月の着地を基に、翌日から最大7日間の配分を比較する。"""
 import calendar
 import json
 from datetime import date, timedelta
@@ -18,6 +18,12 @@ def sample():
     )
 
 
+def midmonth():
+    return json.loads(
+        Path(__file__).with_name("midmonth.json").read_text(encoding="utf-8")
+    )
+
+
 def check(condition, message):
     if not condition:
         raise ValueError(message)
@@ -30,7 +36,7 @@ def count(n, label, minimum=0):
 
 def pacing(total, budget):
     count(budget, "月間予算", 1)
-    count(total, "月末見込み")
+    check(type(total) in (int, F) and total >= 0, "月末見込みが範囲外")
     return "不足" if total * 10 < budget * 9 else "超過" if total > budget else "許容内"
 
 
@@ -68,20 +74,60 @@ def metrics(row):
     )
 
 
+def forecast(row, end, days):
+    """手入力の各日見込み、または直近2回の同じ曜日の平均を使う。"""
+    if "remaining" in row:
+        check("history" not in row, "予測方式を一つに指定")
+        check(len(row["remaining"]) == days, "月末までの残日数と予測日数が不一致")
+        return [count(v, "予測費用") for v in row["remaining"]], None
+    history = row.get("history")
+    check(isinstance(history, dict), "曜日別の費用履歴なし")
+    dates = [end - timedelta(days=i) for i in reversed(range(14))]
+    check(
+        set(history) == {day.isoformat() for day in dates},
+        row["name"] + "の曜日別履歴不足または日付不一致。直近14日を確認",
+    )
+    actual = [count(history[day.isoformat()], "日別費用") for day in dates]
+    check(
+        sum(actual[:7]) == row["before"]["cost"]
+        and sum(actual[7:]) == row["now"]["cost"],
+        "日別と週別の費用が不一致",
+    )
+    averages = {
+        day.weekday(): F(actual[i] + actual[i + 7], 2)
+        for i, day in enumerate(dates[:7])
+    }
+    return [
+        averages[(end + timedelta(days=i)).weekday()] for i in range(1, days + 1)
+    ], actual
+
+
 def assess(data):
     end = date.fromisoformat(data["as_of"])
-    check(end.day + 7 == calendar.monthrange(end.year, end.month)[1], "月末まで7日必要")
+    days = calendar.monthrange(end.year, end.month)[1] - end.day
+    window = min(days, 7)
     rows = data["campaigns"]
-    check(len(rows) == 2 and len({r["name"] for r in rows}) == 2, "異なる2対象が必要")
+    check(len(rows) >= 2 and len({r["name"] for r in rows}) == len(rows), "異なる2対象以上が必要")
     budget = count(data["budget"], "月間予算", 1)
     spent = count(data["spent_before_weeks"], "比較期間前の費用")
+    check(end.day > 14 or spent == 0, "当月実績の重複を確認")
+    base, later, sources = [], [], []
     for r in rows:
-        check(len(r["remaining"]) == 7, "残日数と予測日数が不一致")
-        spent += sum(count(r[w]["cost"], "週間費用") for w in ("before", "now"))
-    base = [sum(count(v, "予測費用") for v in r["remaining"]) for r in rows]
-    total = spent + sum(base)
+        costs = [count(r[w]["cost"], "週間費用") for w in ("before", "now")]
+        future, history = forecast(r, end, days)
+        if end.day < 14:
+            check(history is not None, "月をまたぐ週は日別実績が必要")
+            spent += sum(history[-end.day :])
+        else:
+            spent += sum(costs)
+        base.append(sum(future[:window]))
+        later.append(sum(future[window:]))
+        sources.append("同じ曜日の直近2回の平均" if history is not None else "日別の入力値")
+    total = spent + sum(base) + sum(later)
     band = pacing(total, budget)
     ratio = f"{float(F(total*100,budget)):.3f}".rstrip("0").rstrip(".")
+    if (ratio == "100" and total > budget) or (ratio == "90" and band == "不足"):
+        ratio = ("＞" if total > budget else "＜") + ratio
     gap = F(95 * budget, 100) - total
     adjustment = (
         "目標と一致。"
@@ -97,22 +143,41 @@ def assess(data):
         "",
         f"**月末見込み {yen(total)}（予算比 {ratio}%・{band}）**",
         "",
-        f"案件全体・円建て。{end} までの実績 {yen(spent)} ＋ 残り7日の予測 {yen(sum(base))}。"
+        f"案件全体・円建て。{end} までの実績 {yen(spent)} ＋ 残り{days}日の予測 {yen(sum(base)+sum(later))}。"
         f"月予算 {yen(budget)}、目標はその95%（{yen(F(95*budget,100))}）。",
         f"{adjustment}上限超過分は {yen(max(0,total-budget))}。",
         "",
         f"今週 {end-timedelta(days=6)} 〜 {end} ／ 前週 {end-timedelta(days=13)} 〜 {end-timedelta(days=7)}。"
         "集計条件は初回購入を一つの広告だけに割り当てること。",
     ]
+    if days and (days != 7 or len(rows) > 2 or any("history" in r for r in rows)):
+        tail = f"以降の{days-window}日間" if days > window else "期間後の当月費用"
+        lines += [
+            "",
+            "## 月末までの費用予測",
+            "",
+            f"|対象|予測方法|翌日から{window}日間|{tail}|",
+            "|---|---|---:|---:|",
+        ]
+        for row, method, first, rest in zip(rows, sources, base, later):
+            lines.append(f"|{row['name']}|{method}|{yen(first)}|{yen(rest)}|")
+        lines += [
+            f"|合計|予測|{yen(sum(base))}|{yen(sum(later))}|",
+            "",
+            "季節性や販促による変化は未反映。表示額は円単位に丸め、判定には丸め前の値を使用。",
+        ]
     try:
-        evaluate(data, rows, lines, band, total, base)
+        evaluate(data, rows, lines, band, total, base, window)
     except (KeyError, ValueError, TypeError) as exc:
         lines.extend(["", f"**施策判断を保留**　{exc}。入力と計上状況を確認して再集計してください。"])
-    lines += ["", "[判定条件と計算方法](README.md) ｜ [入力例](example.json) ｜ [集計処理](review.py)"]
+    source = (
+        "midmonth.json" if any("history" in row for row in rows) else "example.json"
+    )
+    lines += ["", f"[判定条件と計算方法](README.md) ｜ [入力例]({source}) ｜ [集計処理](review.py)"]
     return lines
 
 
-def evaluate(d, rows, lines, band, total, base):
+def evaluate(d, rows, lines, band, total, base, window):
     check(d["deduplicated"] is True, "注文の重複を未確認")
     check(d["comparable"] is True, "計測条件・設定変更・曜日構成を確認")
     target = count(d["target_cpa"], "目標CPA", 1)
@@ -150,6 +215,8 @@ def evaluate(d, rows, lines, band, total, base):
         "",
         f"暫定基準は目標の±{tol}%以内を同程度、各週・各対象で購入{d['min_orders']}件、クリック{d['min_clicks']}回以上。",
     ]
+    if not window:
+        holds.append("月末のため当月の変更余地なし。翌月の予算を確認")
     if holds:
         lines += ["", "**判断保留**"] + ["- " + s for s in dict.fromkeys(holds)]
     else:
@@ -161,7 +228,9 @@ def evaluate(d, rows, lines, band, total, base):
     ]
     try:
         if not holds and band == "許容内" and state == 2:
-            compare_options(d, rows, lines, total, base, now, impacts, target, tol)
+            compare_options(
+                d, rows, lines, total, base, now, impacts, target, tol, window
+            )
     finally:
         breakdown(lines, rows, old, now, impacts)
 
@@ -214,34 +283,72 @@ def breakdown(lines, rows, old, now, impacts):
             ]
 
 
-def compare_options(d, rows, lines, total, base, now, impacts, target, tol):
-    good, bad = sorted(range(2), key=lambda i: metrics(now[i])[0])
-    low, high = (metrics(now[i])[0] for i in (good, bad))
-    check(grade(low, target, tol) == 0 and impacts[bad] > 0, "拡大先または悪化への寄与が不明")
-    check(min(base) > 0, "残期間の配信予定を確認")
-    capacity = count(rows[good]["extra_capacity"], "拡大余地")
-    moves = sorted({count(m, "移動額", 1) for m in d["transfer_options"]})
-    moves = [0] + [m for m in moves if m <= capacity and m < base[bad]]
-    check(len(moves) > 1, "実行可能な移動額なし")
+def compare_options(d, rows, lines, total, base, now, impacts, target, tol, window):
+    check(total <= d["budget"], "予算上限を確認")
+    rates = [metrics(x)[0] for x in now]
+    options = sorted({count(m, "移動額", 1) for m in d["transfer_options"]})
+    receivers = sorted(
+        (
+            i
+            for i, rate in enumerate(rates)
+            if grade(rate, target, tol) == 0 and base[i] > 0
+        ),
+        key=lambda i: (rates[i], rows[i]["name"]),
+    )
+    donors = sorted(
+        (
+            i
+            for i, rate in enumerate(rates)
+            if grade(rate, target, tol) == 2 and impacts[i] > 0 and base[i] > 0
+        ),
+        key=lambda i: (-impacts[i], rows[i]["name"]),
+    )
+    check(receivers and donors, "拡大先または悪化への寄与が不明")
+    pairs = [
+        (i, j)
+        for j in donors
+        for i in receivers
+        if any(
+            m <= count(rows[i]["extra_capacity"], "拡大余地") and m < base[j]
+            for m in options
+        )
+    ]
+    check(pairs, "実行可能な移動額なし")
+    good, bad = pairs[0]
+    high = rates[bad]
+    moves = [0] + [
+        m for m in options if m <= rows[good]["extra_capacity"] and m < base[bad]
+    ]
+    order = [good, bad] + [i for i in range(len(rows)) if i not in (good, bad)]
+    heading = "|".join(rows[i]["name"] for i in order)
+    end = date.fromisoformat(d["as_of"])
+    period = (
+        "残り"
+        if end.day + window == calendar.monthrange(end.year, end.month)[1]
+        else "翌日から"
+    )
     lines += [
         "",
         f"**試す案**　{rows[bad]['name']}から{rows[good]['name']}へ最小の変更額 {yen(moves[1])} を移す。"
         "追加枠でも今週の平均CPAが続く仮定なので、小さく試して増額余地を確かめる。",
         "",
-        "## 残り7日間の配分案",
+        f"## {period}{window}日間の配分案",
         "",
-        f"|移動額|{rows[good]['name']}|{rows[bad]['name']}|購入見込み|期間CPA|月末着地|",
-        "|---:|---:|---:|---:|---:|---:|",
+        f"|移動額|{heading}|購入見込み|期間CPA|月末着地|",
+        "|" + "---:|" * (len(rows) + 4),
     ]
     for move in moves:
-        up, down = base[good] + move, base[bad] - move
-        expected = up / low + down / high
+        allocation = base.copy()
+        allocation[good] += move
+        allocation[bad] -= move
+        check(sum(allocation) == sum(base) and min(allocation) >= 0, "配分総額を確認")
+        expected = sum(amount / rate for amount, rate in zip(allocation, rates))
+        amounts = "|".join(yen(allocation[i]) for i in order)
         lines.append(
-            f"|{yen(move)}|{yen(up)}|{yen(down)}|{float(expected):.1f}件|"
-            f"{yen((up+down)/expected)}|{yen(total)}|"
+            f"|{yen(move)}|{amounts}|{float(expected):.1f}件|{yen(sum(base)/expected)}|{yen(total)}|"
         )
     needed = F(sum(base), target)
-    best = (base[good] + moves[-1]) / low + (base[bad] - moves[-1]) / high
+    best = expected
     if best < needed:
         lines += [
             "",
@@ -250,7 +357,7 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol):
     lines += [
         "",
         f"縮小する部分のCPAを {yen(high)} と仮定すると、追加分のCPAがこれ以上なら購入増は見込めない。"
-        "翌日は消化額と配信状態を確認。7日分の計上確定後に合計購入数とCPAを再評価し、悪化時は元の配分も検討する。",
+        f"翌日は消化額と配信状態を確認。{window}日分の計上確定後に合計購入数とCPAを再評価し、悪化時は元の配分も検討する。",
     ]
 
 
@@ -262,4 +369,8 @@ def report(data):
 
 
 if __name__ == "__main__":
-    print(report(sample()))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--midmonth", action="store_true", help="月中の3対象の例")
+    print(report(midmonth() if parser.parse_args().midmonth else sample()))
