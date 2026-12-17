@@ -10,6 +10,13 @@ Google 広告と Meta 広告の運用で、実績の集計から施策の検討�
 
 [週次レポートを見る](weekly/result.md)　·　[判断の根拠とコード](weekly/README.md)　·　[API と MCP の使い分け](docs/integration.md)
 
+| 架空の運用例 | 期間と判断 | 比較の限界 |
+|---|---|---|
+| [媒体の発表と既存機能](analysis_demo/features.md) | 2026年12月18日確認。API移行の準備と画像機能の提案を分ける | 個別の提供可否は別途確認 |
+| [GA4とClarityの手動集計](analysis_demo/measurement.md) | 9月17〜23日。初回購入の計測差を確認し、商品詳細から申込開始までの離脱を調べる | 同一利用者の特定や原因の断定はできない |
+
+[2例の判断基準と再現手順](analysis_demo/README.md)
+
 [日次から四半期までの運用例](cycle/result.md)　·　[変更を保留する3例](cycle/exceptions.md)　·　[再現手順](cycle/README.md)
 
 ## 月末の予算は計画どおり。購入単価が上がった今、翌週の配分を変えるか？

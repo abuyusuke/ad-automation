@@ -1,0 +1,17 @@
+{
+  "api_major": 23,
+  "meta_image_available": null,
+  "meta_image_enabled": null,
+  "search": {
+    "age_days": 180,
+    "policy_history_ok": true,
+    "active_campaign": true,
+    "text_ads_running": true,
+    "search_cost_30_days": 120000,
+    "eligible_category": true,
+    "available": true,
+    "enabled": false,
+    "deferred": false,
+    "approved_photos": true
+  }
+}
