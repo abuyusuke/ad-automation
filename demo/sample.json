@@ -1,0 +1,24 @@
+[
+  {
+    "media": "google",
+    "campaign": {"name": "検索・定期便"},
+    "segments": {"date": "2026-08-18"},
+    "metrics": {"cost_micros": 6000000000, "clicks": 120, "conversions": 3}
+  },
+  {
+    "media": "meta",
+    "campaign_name": "SNS・お試し",
+    "date_start": "2026-08-18",
+    "spend": "6000",
+    "clicks": "120",
+    "actions": [{"action_type": "purchase", "value": "0"}]
+  },
+  {
+    "media": "meta",
+    "campaign_name": "SNS・週末便",
+    "date_start": "2026-08-18",
+    "spend": "6000",
+    "clicks": "120",
+    "actions": [{"action_type": "view_content", "value": "50"}]
+  }
+]
