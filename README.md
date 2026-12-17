@@ -10,6 +10,8 @@ Google 広告と Meta 広告の運用で、実績の集計から施策の検討�
 
 [週次レポートを見る](weekly/result.md)　·　[判断の根拠とコード](weekly/README.md)　·　[API と MCP の使い分け](docs/integration.md)
 
+**広告主向けの報告例**　[週報を見る　購入が7件減った理由を調べる](reports/weekly.md)　｜　[月報を見る　予算配分を試した後の結果](reports/monthly.md)
+
 | 架空の運用例 | 期間と判断 | 比較の限界 |
 |---|---|---|
 | [媒体の発表と既存機能](analysis_demo/features.md) | 2026年12月18日確認。API移行の準備と画像機能の提案を分ける | 個別の提供可否は別途確認 |

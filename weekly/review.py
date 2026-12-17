@@ -250,6 +250,18 @@ def assess(data):
     if lines[2].startswith("**月末見込み"):
         lines[2] = "【見込み】" + lines[2]
     lines += ["", f"[判定条件と計算方法](README.md) ｜ [入力例]({source}) ｜ [集計処理](review.py)"]
+    # 固定の図は同梱の架空例だけに使う。異なる入力には表示しない。
+    if data == sample() and "判断を保留" not in "\n".join(lines):
+        lines[2:2] = [
+            "**翌週の配分は各14万円を維持します。** 前週より購入が7件減り、全件がMetaの初回セットでの減少です。検索に予算を移して購入が増えるかは未確認です。",
+            "",
+            "![9月17〜23日の初回購入はGoogle検索35件、Meta21件。前週は35件と28件。](../reports/week.svg)",
+            "",
+            "[広告主向け週報](../reports/weekly.md)　｜　[試験を別途承認した場合の月報](../reports/monthly.md)",
+            "",
+            "## 予算の見通しと判断の根拠",
+            "",
+        ]
     return lines
 
 
