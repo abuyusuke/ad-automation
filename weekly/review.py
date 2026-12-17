@@ -102,6 +102,74 @@ def forecast(row, end, days):
     ], actual
 
 
+def confirmed_rows(d, rows, lines):
+    end = date.fromisoformat(d["as_of"])
+    lag = count(d.get("lag_days"), "確定までの日数")
+    if not lag:
+        return rows
+    final = end - timedelta(days=lag)
+    lines += [
+        "",
+        f"【未確認】直近週は参考のみ。計上待ちを除き、判定週は{final-timedelta(days=6)} 〜 {final}、比較週は{final-timedelta(days=13)} 〜 {final-timedelta(days=7)}。",
+    ]
+    selected = []
+    for r in rows:
+        weeks = r.get("closed_weeks", {})
+        periods = [weeks.get(str(final - timedelta(days=n))) for n in (7, 0)]
+        check(
+            all(isinstance(w, dict) and w.get("confirmed") is True for w in periods),
+            "確定済みの2週分の履歴不足",
+        )
+        selected.append(dict(r, before=periods[0], now=periods[1], pending=False))
+    return selected
+
+
+def protected(row):
+    return row.get("segment") != "一般" or "指名" in row["name"]
+
+
+def marginal(cost, orders, target):
+    if not all(type(x) is int and x > 0 for x in (cost, orders, target)):
+        return "追加CPAは算出不能。次の増額を保留"
+    value = F(cost, orders)
+    return f"追加CPA {yen(value)}。" + (
+        "目標超過で次の増額を保留" if value > target else "目標以内。比較条件を確認して再検討"
+    )
+
+
+def requirements(d, lines, total, window):
+    plan = d.get("review_plan", {})
+    for k in ("owner", "approver", "metric", "baseline", "trigger", "rollback"):
+        check(
+            isinstance(plan.get(k), str) and plan[k].strip(), f"担当または確認・復旧条件が未設定（{k}）"
+        )
+    check(count(plan.get("check_after"), "確認日", 1) == 1, "翌日の確認日を指定")
+    check(
+        plan["metric"] == "期間CPA"
+        and plan["baseline"] == "変更前の確定週"
+        and plan["trigger"] == "基準超過または計測異常",
+        "比較と復旧条件を確認",
+    )
+    target = d.get("target_cpa")
+    check(type(target) is int and target > 0, "目標CPA未設定。予算責任者が利益を基に決定")
+    check(
+        d.get("target_status") == "承認済み", f"【仮値】目標CPA {yen(target)}は参考のみ。予算責任者が利益を基に決定"
+    )
+    floor = count(d.get("minimum_spend"), "消化下限（予算責任者に確認）")
+    check(floor <= d["budget"], "消化下限が月予算を超過")
+    lines += [
+        "",
+        "【条件】消化下限"
+        + (yen(floor) if floor else "なし")
+        + f"。実行は{plan['owner']}、承認・相談先は{plan['approver']}。",
+    ]
+    check(
+        total >= floor,
+        f"消化下限まで{yen(floor-total)}不足。総額維持では解消不可。追加CPAが目標{yen(target)}以内と見込めなければ増額せず条件を再相談",
+    )
+    return target
+
+
 def assess(data):
     end = date.fromisoformat(data["as_of"])
     days = calendar.monthrange(end.year, end.month)[1] - end.day
@@ -139,22 +207,26 @@ def assess(data):
     if spent > budget:
         adjustment += "実績だけで上限を超過。残期間の配分だけでは解消できません。"
     lines = [
-        "# 週次レビュー｜食材宅配（架空）",
+        "# 週次レビュー｜食材宅配（架空・配分は暫定案）",
         "",
         f"**月末見込み {yen(total)}（予算比 {ratio}%・{band}）**",
         "",
-        f"案件全体・円建て。{end} までの実績 {yen(spent)} ＋ 残り{days}日の予測 {yen(sum(base)+sum(later))}。"
-        f"月予算 {yen(budget)}、目標はその95%（{yen(F(95*budget,100))}）。",
-        f"{adjustment}上限超過分は {yen(max(0,total-budget))}。",
+        f"【実績】案件全体・円建て。{end} までの実績 {yen(spent)}。",
         "",
-        f"今週 {end-timedelta(days=6)} 〜 {end} ／ 前週 {end-timedelta(days=13)} 〜 {end-timedelta(days=7)}。"
+        f"【見込み】残り{days}日の予測 {yen(sum(base)+sum(later))}。",
+        "",
+        f"【条件】月予算 {yen(budget)}、目標はその95%（{yen(F(95*budget,100))}）。",
+        "",
+        f"【見込み】{adjustment}上限超過分は {yen(max(0,total-budget))}。",
+        "",
+        f"【対象期間】直近週 {end-timedelta(days=6)} 〜 {end} ／ 前週 {end-timedelta(days=13)} 〜 {end-timedelta(days=7)}。"
         "集計条件は初回購入を一つの広告だけに割り当てること。",
     ]
     if days and (days != 7 or len(rows) > 2 or any("history" in r for r in rows)):
         tail = f"以降の{days-window}日間" if days > window else "期間後の当月費用"
         lines += [
             "",
-            "## 月末までの費用予測",
+            "## 【見込み】月末までの費用予測",
             "",
             f"|対象|予測方法|翌日から{window}日間|{tail}|",
             "|---|---|---:|---:|",
@@ -167,12 +239,16 @@ def assess(data):
             "季節性や販促による変化は未反映。表示額は円単位に丸め、判定には丸め前の値を使用。",
         ]
     try:
-        evaluate(data, rows, lines, band, total, base, window)
+        evaluate(
+            data, confirmed_rows(data, rows, lines), lines, band, total, base, window
+        )
     except (KeyError, ValueError, TypeError) as exc:
-        lines.extend(["", f"**施策判断を保留**　{exc}。入力と計上状況を確認して再集計してください。"])
+        lines.extend(["", f"【未確認】**施策判断を保留**　{exc}。入力と計上状況を確認して再集計してください。"])
     source = (
         "midmonth.json" if any("history" in row for row in rows) else "example.json"
     )
+    if lines[2].startswith("**月末見込み"):
+        lines[2] = "【見込み】" + lines[2]
     lines += ["", f"[判定条件と計算方法](README.md) ｜ [入力例]({source}) ｜ [集計処理](review.py)"]
     return lines
 
@@ -180,7 +256,14 @@ def assess(data):
 def evaluate(d, rows, lines, band, total, base, window):
     check(d["deduplicated"] is True, "注文の重複を未確認")
     check(d["comparable"] is True, "計測条件・設定変更・曜日構成を確認")
-    target = count(d["target_cpa"], "目標CPA", 1)
+    target = requirements(d, lines, total, window)
+    for r in rows:
+        check(r.get("segment") in ("一般", "指名", "指名混在"), "指名区分が未確認")
+        if protected(r):
+            lines += [
+                "",
+                f"【要確認】{r['name']}は指名分を減額・停止から除外。検索担当が競合と表示シェアを確認。混在時の拡大は一般語に限定。",
+            ]
     tol = count(d["tolerance_percent"], "許容幅")
     check(tol < 100, "許容幅が過大")
     holds = []
@@ -207,20 +290,31 @@ def evaluate(d, rows, lines, band, total, base, window):
         for period in (old, now)
     ]
     state = grade(cur, target, tol)
-    lines[2] += f"　**今週CPA {yen(cur)}**"
+    lines[2:3] = ["【見込み】" + lines[2], "", f"【実績】**判定週CPA {yen(cur)}**"]
     lines += [
         "",
-        f"今週 {yen(sum(x['cost'] for x in now))} ÷ {sum(x['orders'] for x in now)}件。"
+        f"【実績】判定週 {yen(sum(x['cost'] for x in now))} ÷ {sum(x['orders'] for x in now)}件。"
         f"目標 {yen(target)} 比 {pct(cur/target-1)} ／ 前週 {yen(prev)} 比 {pct(cur/prev-1)}。",
         "",
-        f"暫定基準は目標の±{tol}%以内を同程度、各週・各対象で購入{d['min_orders']}件、クリック{d['min_clicks']}回以上。",
+        f"【仮値】暫定基準は目標の±{tol}%以内を同程度、各週・各対象で購入{d['min_orders']}件、クリック{d['min_clicks']}回以上。",
     ]
     if not window:
         holds.append("月末のため当月の変更余地なし。翌月の予算を確認")
     if holds:
-        lines += ["", "**判断保留**"] + ["- " + s for s in dict.fromkeys(holds)]
+        lines += ["", "【未確認】**判断保留**"] + ["- " + s for s in dict.fromkeys(holds)]
     else:
-        lines += ["", f"**方針**　{POLICY[band][state]}。"]
+        policy = POLICY[band][state]
+        if ("停止" in policy or "縮小" in policy) and not any(
+            not protected(r) for r in rows
+        ):
+            policy = "指名保護。一般の変更候補なし。予算責任者に相談"
+        lines += ["", f"**方針**　{policy}。", "", "指名の減額・停止は対象外。方針だけで個別変更を実行しません。"]
+        plan = d["review_plan"]
+        end = date.fromisoformat(d["as_of"])
+        lines += [
+            "",
+            f"【確認手順】{plan['owner']}が{end+timedelta(days=1)}に配信・計測を確認。{end+timedelta(days=window+1+d['lag_days'])}以降に計上確定を確認し、{plan['metric']}が{plan['baseline']}の{yen(cur)}を上回るか、途中で計測異常があれば、{plan['approver']}の承認後に{plan['rollback']}。停止を試した場合は元の配信状態も確認。",
+        ]
     orders = sum(x["orders"] for x in now)
     impacts = [
         (b["cost"] - a["cost"] - prev * (b["orders"] - a["orders"])) / orders
@@ -231,6 +325,9 @@ def evaluate(d, rows, lines, band, total, base, window):
             compare_options(
                 d, rows, lines, total, base, now, impacts, target, tol, window
             )
+    except (ValueError, TypeError, KeyError):
+        lines[:] = [x for x in lines if not x.startswith(("**方針**", "【確認手順】"))]
+        raise
     finally:
         breakdown(lines, rows, old, now, impacts)
 
@@ -238,9 +335,9 @@ def evaluate(d, rows, lines, band, total, base, window):
 def breakdown(lines, rows, old, now, impacts):
     lines += [
         "",
-        "## 変化の内訳",
+        "## 【実績】変化の内訳",
         "",
-        "|対象|費用 前週→今週|購入|CPA|全体CPAへの寄与|",
+        "|対象|費用 比較週→判定週|購入|CPA|全体CPAへの寄与|",
         "|---|---:|---:|---:|---:|",
     ]
     for r, a, b, effect in zip(rows, old, now, impacts):
@@ -291,7 +388,9 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         (
             i
             for i, rate in enumerate(rates)
-            if grade(rate, target, tol) == 0 and base[i] > 0
+            if grade(rate, target, tol) == 0
+            and base[i] > 0
+            and rows[i]["segment"] != "指名"
         ),
         key=lambda i: (rates[i], rows[i]["name"]),
     )
@@ -299,7 +398,10 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         (
             i
             for i, rate in enumerate(rates)
-            if grade(rate, target, tol) == 2 and impacts[i] > 0 and base[i] > 0
+            if grade(rate, target, tol) == 2
+            and impacts[i] > 0
+            and base[i] > 0
+            and not protected(rows[i])
         ),
         key=lambda i: (-impacts[i], rows[i]["name"]),
     )
@@ -333,10 +435,10 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         "",
         "各商品の初回購入1件を同じ価値と仮定します。粗利や継続率が異なる場合は、配分を変える前に商品別の許容CPAを確認します。",
         "",
-        f"**試す案**　{rows[bad]['name']}から{rows[good]['name']}へ最小の変更額 {yen(moves[1])} を移す。"
-        "追加枠でも今週の平均CPAが続く仮定なので、小さく試して増額余地を確かめる。",
+        f"**試す案**　担当は{d['review_plan']['owner']}。　{rows[bad]['name']}から{rows[good]['name']}へ最小の変更額 {yen(moves[1])} を移す。"
+        "追加枠でも判定週の平均CPAが続く仮定なので、小さく試して増額余地を確かめる。",
         "",
-        f"## {period}{window}日間の配分案",
+        f"## 【見込み】{period}{window}日間の配分案",
         "",
         f"|移動額|{heading}|購入見込み|期間CPA|月末着地|",
         "|" + "---:|" * (len(rows) + 4),
@@ -356,14 +458,28 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
     if best < needed:
         lines += [
             "",
-            f"目標CPAに必要な購入数は少なくとも {-(-needed.numerator//needed.denominator)}件。今回の配分案では届かないため、購入率の改善も検討します。",
+            f"【見込み】目標CPAに必要な購入数は少なくとも {-(-needed.numerator//needed.denominator)}件。今回の配分案では届かないため、購入率の改善も検討します。",
         ]
     lines += [
         "",
-        f"縮小する部分のCPAを {yen(high)} と仮定すると、追加分のCPAがこれ以上なら購入増は見込めない。"
-        f"翌日は消化額と配信状態を確認。{window}日分の計上確定後に合計購入数とCPAを再評価し、悪化時は元の配分も検討する。",
+        f"【復旧】各案の移動額を逆方向に戻し、{rows[good]['name']}を{yen(base[good])}、{rows[bad]['name']}を{yen(base[bad])}の配分に戻します。既消化額は取り消せません。",
         "",
-        f"維持案の{float(baseline):.1f}件は未観測の試算です。変更後の実績が試算の{float(trial):.1f}件と一致しても、"
+        (
+            "【実績】"
+            if all(
+                type(d.get(k)) is int and d[k] > 0
+                for k in ("extra_cost", "extra_orders")
+            )
+            else "【未確認】"
+        )
+        + "次回は追加費用と追加購入の実績を照合。"
+        + marginal(d.get("extra_cost"), d.get("extra_orders"), target)
+        + "。",
+        "",
+        f"【仮値】縮小する部分のCPAを {yen(high)} と仮定すると、追加分のCPAがこれ以上なら購入増は見込めない。"
+        f"翌日は消化額と配信状態を確認。{window}日分の計上確定後に合計購入数とCPAを再評価し、撤回条件に該当すれば上記の手順で戻す。",
+        "",
+        f"【見込み】維持案の{float(baseline):.1f}件は未観測の試算です。変更後の実績が試算の{float(trial):.1f}件と一致しても、"
         "差を配分変更の効果とは断定できません。追加増額は保留し、計上確定後に販促、検索需要、同時期の他の変更を確認します。"
         "同じ曜日構成で比較期間を延ばし、再評価します。",
     ]
@@ -373,7 +489,7 @@ def report(data):
     try:
         return "\n".join(assess(data))
     except (ValueError, KeyError, TypeError) as exc:
-        return f"判断保留。予算・対象期間・費用を確認してください（{exc}）。"
+        return f"【未確認】判断保留。予算・対象期間・費用を確認してください（{exc}）。"
 
 
 if __name__ == "__main__":

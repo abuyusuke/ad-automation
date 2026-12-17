@@ -11,20 +11,77 @@
   "campaigns": [
     {
       "name": "Google 検索・定期便",
-      "before": {"cost":140000,"orders":35,"clicks":700,"impressions":14000},
-      "now": {"cost":140000,"orders":35,"clicks":700,"impressions":14000},
-      "remaining": [20000,20000,20000,20000,20000,20000,20000],
-      "pending": false, "recovering": false, "frequency_up": false,
-      "extra_capacity": 20000
+      "before": {
+        "cost": 140000,
+        "orders": 35,
+        "clicks": 700,
+        "impressions": 14000
+      },
+      "now": {
+        "cost": 140000,
+        "orders": 35,
+        "clicks": 700,
+        "impressions": 14000
+      },
+      "remaining": [
+        20000,
+        20000,
+        20000,
+        20000,
+        20000,
+        20000,
+        20000
+      ],
+      "pending": false,
+      "recovering": false,
+      "frequency_up": false,
+      "extra_capacity": 20000,
+      "segment": "指名混在"
     },
     {
       "name": "Meta・初回セット",
-      "before": {"cost":140000,"orders":28,"clicks":700,"impressions":70000},
-      "now": {"cost":140000,"orders":21,"clicks":700,"impressions":70000},
-      "remaining": [20000,20000,20000,20000,20000,20000,20000],
-      "pending": false, "recovering": false, "frequency_up": false,
-      "extra_capacity": 0
+      "before": {
+        "cost": 140000,
+        "orders": 28,
+        "clicks": 700,
+        "impressions": 70000
+      },
+      "now": {
+        "cost": 140000,
+        "orders": 21,
+        "clicks": 700,
+        "impressions": 70000
+      },
+      "remaining": [
+        20000,
+        20000,
+        20000,
+        20000,
+        20000,
+        20000,
+        20000
+      ],
+      "pending": false,
+      "recovering": false,
+      "frequency_up": false,
+      "extra_capacity": 0,
+      "segment": "一般"
     }
   ],
-  "transfer_options": [10000,20000]
+  "transfer_options": [
+    10000,
+    20000
+  ],
+  "target_status": "承認済み",
+  "minimum_spend": 0,
+  "lag_days": 0,
+  "review_plan": {
+    "owner": "運用担当",
+    "approver": "予算責任者",
+    "check_after": 1,
+    "metric": "期間CPA",
+    "baseline": "変更前の確定週",
+    "trigger": "基準超過または計測異常",
+    "rollback": "変更前の配分設定を復元し、既消化額と残額を照合"
+  }
 }

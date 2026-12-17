@@ -49,16 +49,21 @@ def summary():
     for title, d, follow in cases():
         result = report(d).splitlines()
         forecast = (
-            next(line for line in result if line.startswith("**月末見込み"))
-            .split()[1]
-            .split("（")[0]
+            next(line for line in result if "**月末見込み" in line).split()[1].split("（")[0]
         )
         decision = next(
-            line for line in result if line.startswith(("**方針", "**判断保留", "**施策判断"))
+            line
+            for line in result
+            if line.startswith(("**方針", "【未確認】**判断保留", "【未確認】**施策判断"))
         )
-        if decision.startswith("**判断保留"):
+        if "**判断保留" in decision:
             decision += "　" + result[result.index(decision) + 1].removeprefix("- ")
-        lines.append(f"|{title}|{forecast}|{decision}|{follow}|")
+        owner = d["review_plan"]["owner"]
+        lines.append(f"|{title}|{forecast}|{decision}|{owner}。{follow}|")
+    lines += [
+        "",
+        "【確認手順】9月24日に運用担当が配信と計測を確認。各案の実行は予算責任者の承認後です。計測異常、または10月1日以降の計上確定時に期間CPAが変更前の5,000円を上回る場合は元の配分・配信状態を復元し、既消化額と残額を照合します。変更を保留した場合は未解決の条件を先に確認します。",
+    ]
     lines += ["", "[条件の変更箇所](cases.py) ｜ [判断の実装](review.py) ｜ [前提と判定基準](README.md)"]
     return "\n".join(lines)
 

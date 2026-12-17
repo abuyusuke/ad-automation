@@ -55,14 +55,16 @@ def cpa(cost, purchases):
     return yen(cost / purchases) if purchases else "算出不可"
 
 
-def review(item):
+def review(item, confirmed=None):
     if item.purchases is None:
         return "取得項目・購入イベントの指定を確認"
     if item.purchases == 0 and item.cost > 0:
         return "計測と購入経路、計上の遅れを確認"
     if item.purchases == 0:
         return "配信予定と実績を確認"
-    return "目標や過去の実績との比較へ"
+    status="確定済み" if confirmed is True else "未確定" if confirmed is False else "確定状況不明"
+    size="少数（仮基準5件未満）" if item.purchases<5 else "単日集計"
+    return f"当日{item.purchases}件・{status}・{size}。原因は断定せず、目標や過去の実績との比較へ"
 
 
 def report(rows):
@@ -79,10 +81,10 @@ def report(rows):
         "| キャンペーン | 費用 | クリック | 購入 | CPA | 次の確認 |",
         "|---|---:|---:|---:|---:|---|",
     ]
-    for x in items:
+    for x,row in zip(items,rows):
         cv = "未取得" if x.purchases is None else str(x.purchases)
         lines.append(f"| {x.name} | {yen(x.cost)} | {x.clicks} | {cv} | "
-                     f"{cpa(x.cost, x.purchases)} | {review(x)} |")
+                     f"{cpa(x.cost, x.purchases)} | {review(x,row.get('confirmed'))} |")
     known = [x for x in items if x.purchases is not None]
     lines += ["", f"総費用　{yen(sum(x.cost for x in items))}"]
     if len(known) < len(items):

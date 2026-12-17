@@ -49,6 +49,60 @@ def daily(days):
     return issues
 
 
+def exclusion(d):
+    query = "食材宅配 求人"
+    existing, active = d.get("negatives"), d.get("active_keywords")
+    prefix = f"検索担当が9月24日に確認する除外候補は完全一致 [{query}]。"
+    if not all(
+        isinstance(x, list) and all(isinstance(k, str) and k.strip() for k in x)
+        for x in (existing, active)
+    ):
+        return prefix + "登録一覧なし・不明のため保留。"
+    normalize = lambda s: " ".join(s.split()).strip("[]")
+    if query in map(normalize, existing):
+        return prefix + "既存の除外語と重複。追加不要。"
+    if (
+        query in map(normalize, active)
+        or type(d.get("query_orders")) is not int
+        or d["query_orders"] != 0
+    ):
+        return prefix + "配信キーワードとの競合、購入実績または成果不明のため保留。"
+    return (
+        prefix
+        + "登録語との完全一致の重複なし。求人目的かを確認し、「求人」単独の除外は避けます。購入語句への影響があれば追加を見送り、登録後なら当該除外だけを解除します。"
+    )
+
+
+def trial_status(pairs):
+    if (
+        not isinstance(pairs, list)
+        or len(pairs) != 2
+        or not all(valid(p) for p in pairs)
+    ):
+        return "比較内訳が未確認。採否を保留。"
+    bounds = " ／ ".join(f"確定{n}件・未確定{m}件（{n}〜{n+m}件）" for n, m in pairs)
+    return f"【参考】別の広告文テストの例（集計外）。{bounds}。未確定注文が全て無効または全て有効な場合の幅です。件数差だけで採否を決めず、各案の試行上限は6万円。運用担当が10月12日に計上と同条件の費用を確認し、CPAが4,500円を超えるか計測異常があれば試験を中断し元の広告文へ戻します。"
+
+
+def spend_table(d, days, early, late, month):
+    a, b = d.get("early_costs"), d.get("late_costs")
+    if (
+        not isinstance(a, list)
+        or not isinstance(b, list)
+        or len(a) != 16
+        or len(b) != 7
+        or not all(valid(x) for x in a + b)
+    ):
+        return None
+    if sum(add(*a)) != early[0] or sum(add(*b)) != late[0]:
+        return None
+    middle = [[r["search"][0], r["social"][0]] for r in days]
+    x, y = add(*(a + middle + b))
+    if x + y != month[0]:
+        return None
+    return f"【実績】9月1〜30日の費用内訳（同一案件）　定期便 {x:,}円 ／ 初回セット {y:,}円 ／ 合計 {x+y:,}円。週次の配分案は7日分の予測なので月計には加えません。"
+
+
 def report(d):
     lines = [
         "# 食材宅配の運用記録｜2026年7〜9月（架空）",
@@ -96,6 +150,16 @@ def report(d):
     brand = d.get("brand_subset")
     if not valid(brand) or any(a > b for a, b in zip(brand, search)):
         return "\n".join(lines + ["判断保留。検索担当が9月24日に指名検索の内訳を確認します。"])
+    import sys
+
+    root = str(HERE.parent)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from weekly.review import report as weekly_report
+
+    proposed = weekly_report(config)
+    if "試す案" not in proposed or "初回セットからGoogle 検索・定期便へ最小の変更額 10,000円" not in proposed:
+        return "\n".join(lines + ["週次の条件が変わったため、この配分例を保留。週次レポートを確認してください。"])
     lines += [
         "### 検索担当が確認すること",
         "",
@@ -108,6 +172,8 @@ def report(d):
             else "配送条件の裏付けがないため広告文案は保留。"
         )
         + "「食材宅配 求人」は採用目的の可能性があるため、購入につながる語句を巻き込まないか検索担当が確認してから除外候補にします。配分テスト中はどちらも変更しません。",
+        "",
+        exclusion(d),
         "",
         "### 9月24〜30日の配分案",
         "",
@@ -125,6 +191,10 @@ def report(d):
             lines + ["9月が未確定のため月次・四半期の評価を保留。集計担当が10月6日に未反映分を確認し、該当期間を差し替えて再集計します。"]
         )
     month = add(early, week, late)
+    amounts = spend_table(d, days, early, late, month)
+    if not amounts:
+        return "\n".join(lines + ["月次配分の欠損または金額差。集計担当が10月6日に日別費用を照合するまで評価を保留。"])
+    month[0] = sum(sum(x) for x in d["early_costs"] + d["late_costs"]) + week[0]
     lines += [
         "|9月|費用|購入|CPA|",
         "|---|---:|---:|---:|",
@@ -132,6 +202,10 @@ def report(d):
         f"|17〜23日|{summary(week)}|",
         f"|24〜30日|{summary(late)}|",
         f"|月計|{summary(month)}|",
+        "",
+        amounts,
+        "",
+        trial_status(d.get("trial")),
         "",
         f"承認後の週は{late[1]}件。維持した場合の56件は未観測の試算で、差を変更の効果とは断定できません。月間目標CPA 4,500円に対し、"
         + ("未達です。" if not month[1] or month[0] > 4500 * month[1] else "目標以内です。")
