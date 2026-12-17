@@ -5,6 +5,7 @@ from fractions import Fraction
 from pathlib import Path
 import unittest
 
+from test_margins import authorize
 from review import forecast, midmonth, report, sample
 
 
@@ -87,6 +88,7 @@ class CalendarTests(unittest.TestCase):
         self.assertIn("上限超過分は 1円", s)
         self.assertNotIn("試す案", s)
         self.d["budget"] = 1646000
+        authorize(self.d)
         self.assertIn("試す案", report(self.d))
 
     def test_over_spent(self):

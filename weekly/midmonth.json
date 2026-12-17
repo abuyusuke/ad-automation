@@ -133,5 +133,8 @@
     "baseline": "変更前の確定週",
     "trigger": "基準超過または計測異常",
     "rollback": "変更前の配分設定を復元し、既消化額と残額を照合"
-  }
+  },
+  "increase_cpa": null,
+  "decrease_cpa": null,
+  "pilot": null
 }

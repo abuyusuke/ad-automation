@@ -58,6 +58,8 @@ def summary():
         )
         if "**判断保留" in decision:
             decision += "　" + result[result.index(decision) + 1].removeprefix("- ")
+        if "**維持**" in "\n".join(result):
+            decision += " 試験条件がそろうまでは維持。"
         owner = d["review_plan"]["owner"]
         lines.append(f"|{title}|{forecast}|{decision}|{owner}。{follow}|")
     lines += [

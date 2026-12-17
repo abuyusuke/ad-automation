@@ -222,5 +222,18 @@
       16,
       0
     ]
-  ]
+  ],
+  "pilot": {
+    "approved": true,
+    "closed": true,
+    "search_capacity": true,
+    "learning_stable": true,
+    "equal_value": true,
+    "comparison": "同じ曜日・販促条件で配分を変えない比較群を置く",
+    "max_loss": 1,
+    "amount": 10000,
+    "as_of": "2026-09-23",
+    "receiver": "Google 検索・定期便",
+    "donor": "Meta・初回セット"
+  }
 }

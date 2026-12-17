@@ -1,4 +1,5 @@
 import unittest
+from test_margins import authorize
 from review import sample, midmonth, report, marginal
 
 
@@ -14,6 +15,7 @@ class Conditions(unittest.TestCase):
         self.assertNotIn("試す案", s)
 
     def test_brand(self):
+        authorize(self.d)
         self.assertIn("試す案", report(self.d))
         self.r["segment"] = "指名"
         self.held("競合と表示シェア")
@@ -36,6 +38,7 @@ class Conditions(unittest.TestCase):
         self.held("消化下限")
         for floor in (0, 950000):
             self.d["minimum_spend"] = floor
+            authorize(self.d)
             self.assertIn("試す案", report(self.d))
 
     def test_target(self):

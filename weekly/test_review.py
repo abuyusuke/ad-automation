@@ -2,6 +2,7 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
+from test_margins import authorize
 from review import grade, midmonth, pacing, report, sample
 
 
@@ -46,6 +47,7 @@ class ReviewTests(unittest.TestCase):
             for target, action in zip((5500, 5000, 4500), actions):
                 with self.subTest(early=early, target=target):
                     self.data.update(spent_before_weeks=early, target_cpa=target)
+                    authorize(self.data)
                     output = report(self.data)
                     self.assertIn(action, output)
                     self.assertEqual("試す案" in output, action == "再配分")
@@ -170,6 +172,7 @@ class ReviewTests(unittest.TestCase):
 
     def test_value_check_precedes_proposal(self):
         for data in (sample(), midmonth()):
+            authorize(data)
             text = report(data)
             for term in ("同じ価値", "粗利", "継続率", "商品別の許容CPA"):
                 self.assertLess(text.index(term), text.index("**試す案**"))
@@ -179,7 +182,15 @@ class ReviewTests(unittest.TestCase):
             text = report(data)
             self.assertIn(f"維持案の{base}.0件は未観測の試算", text)
             self.assertIn(f"実績が試算の{trial}.0件", text)
-            for term in ("断定できません", "追加増額は保留", "計上確定", "販促", "検索需要", "他の変更", "比較期間を延ばし"):
+            for term in (
+                "断定できません",
+                "追加増額は保留",
+                "計上確定",
+                "販促",
+                "検索需要",
+                "他の変更",
+                "比較期間を延ばし",
+            ):
                 self.assertIn(term, text)
 
     def test_published_result(self):

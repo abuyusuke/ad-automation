@@ -380,6 +380,39 @@ def breakdown(lines, rows, old, now, impacts):
             ]
 
 
+def marginal_result(base, move, increase, decrease):
+    """同じ移動額の増分と逸失分を別々に見積もる。"""
+    if not all(type(x) is int and x > 0 for x in (increase, decrease)):
+        return None
+    return base + F(move, increase) - F(move, decrease)
+
+
+def pilot_ready(d, move, receiver, donor):
+    p = d.get("pilot")
+    return (
+        isinstance(p, dict)
+        and all(
+            p.get(k) is True
+            for k in (
+                "approved",
+                "closed",
+                "search_capacity",
+                "learning_stable",
+                "equal_value",
+            )
+        )
+        and type(p.get("max_loss")) is int
+        and p["max_loss"] >= 0
+        and isinstance(p.get("comparison"), str)
+        and bool(p["comparison"].strip())
+        and p.get("amount") == move
+        and move <= 10000
+        and p.get("as_of") == d["as_of"]
+        and p.get("receiver") == receiver
+        and p.get("donor") == donor
+    )
+
+
 def compare_options(d, rows, lines, total, base, now, impacts, target, tol, window):
     check(total <= d["budget"], "予算上限を確認")
     rates = [metrics(x)[0] for x in now]
@@ -435,8 +468,34 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         "",
         "各商品の初回購入1件を同じ価値と仮定します。粗利や継続率が異なる場合は、配分を変える前に商品別の許容CPAを確認します。",
         "",
-        f"**試す案**　担当は{d['review_plan']['owner']}。　{rows[bad]['name']}から{rows[good]['name']}へ最小の変更額 {yen(moves[1])} を移す。"
-        "追加枠でも判定週の平均CPAが続く仮定なので、小さく試して増額余地を確かめる。",
+    ]
+    move = moves[1]
+    receiver, donor = rows[good]["name"], rows[bad]["name"]
+    up, down = d.get("increase_cpa"), d.get("decrease_cpa")
+    outcome = marginal_result(baseline, move, up, down)
+    if outcome is None:
+        lines.append("【未確認】両側の限界CPAがそろわないため、基本方針は維持です。")
+    else:
+        lines.append(
+            f"【見込み】増額側の限界CPA {yen(up)}、減額側の限界CPA {yen(down)}。{yen(move)}の移動で {float(baseline):.1f} ＋ {move/up:.1f} − {move/down:.1f} ＝ {float(outcome):.1f}件。"
+        )
+    if outcome is not None and (outcome <= baseline or up > target):
+        lines += ["", "**維持**　純増がない、または増額側の限界CPAが目標を超えるため、移動を見送ります。"]
+    elif pilot_ready(d, move, receiver, donor):
+        p = d["pilot"]
+        lines += [
+            "",
+            f"**試す案**　担当は{d['review_plan']['owner']}。{donor}から{receiver}へ最小の変更額 {yen(move)} を移す小額試験候補。{p['comparison']}。許容損失{p['max_loss']}件を超えれば中断し、復旧手順に従います。",
+        ]
+    else:
+        lines += ["", f"**維持**　{donor}から{receiver}への移動は未承認または試験条件が不足しています。"]
+    lines += [
+        "",
+        "計上確定、商品価値、一般検索の追加余地、Metaの学習安定、許容損失、比較方法、復旧条件を確認し、対象・日付・金額について責任者の承認を得た場合だけ小額試験を検討します。",
+        "",
+        f"【反例】増額側5,000円、減額側2,500円なら、{yen(move)}の移動で {float(baseline):.1f} ＋ {move/5000:.1f} − {move/2500:.1f} ＝ {float(marginal_result(baseline,move,5000,2500)):.1f}件。購入が減るため維持します。",
+        "",
+        "【仮定】以下は両側とも平均CPAが続く場合の参考試算です。配分変更の根拠には単独で使いません。",
         "",
         f"## 【見込み】{period}{window}日間の配分案",
         "",
@@ -462,7 +521,7 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         ]
     lines += [
         "",
-        f"【復旧】各案の移動額を逆方向に戻し、{rows[good]['name']}を{yen(base[good])}、{rows[bad]['name']}を{yen(base[bad])}の配分に戻します。既消化額は取り消せません。",
+        f"【復旧】両側の反映と他者の変更がないことを照合し、復旧承認後に各案の移動額を逆方向に戻し、{rows[good]['name']}を{yen(base[good])}、{rows[bad]['name']}を{yen(base[bad])}の配分に戻します。既消化額は取り消せません。",
         "",
         (
             "【実績】"
@@ -479,7 +538,7 @@ def compare_options(d, rows, lines, total, base, now, impacts, target, tol, wind
         f"【仮値】縮小する部分のCPAを {yen(high)} と仮定すると、追加分のCPAがこれ以上なら購入増は見込めない。"
         f"翌日は消化額と配信状態を確認。{window}日分の計上確定後に合計購入数とCPAを再評価し、撤回条件に該当すれば上記の手順で戻す。",
         "",
-        f"【見込み】維持案の{float(baseline):.1f}件は未観測の試算です。変更後の実績が試算の{float(trial):.1f}件と一致しても、"
+        f"【平均CPAによる仮定】維持案の{float(baseline):.1f}件は未観測の試算です。変更後の実績が試算の{float(trial):.1f}件と一致しても、"
         "差を配分変更の効果とは断定できません。追加増額は保留し、計上確定後に販促、検索需要、同時期の他の変更を確認します。"
         "同じ曜日構成で比較期間を延ばし、再評価します。",
     ]
