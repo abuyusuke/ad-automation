@@ -49,7 +49,13 @@ def yen(x):
 
 def metrics(row):
     cost, orders, clicks, impressions = (
-        count(row[k], k) for k in ("cost", "orders", "clicks", "impressions")
+        count(row.get(k), label)
+        for k, label in (
+            ("cost", "費用"),
+            ("orders", "購入数"),
+            ("clicks", "クリック数"),
+            ("impressions", "表示回数"),
+        )
     )
     check(orders > 0, "購入ゼロ。計測・購入経路・計上の遅れを確認")
     check(cost and clicks and impressions, "費用・クリック・表示のいずれかがゼロ")

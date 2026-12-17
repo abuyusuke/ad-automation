@@ -155,6 +155,19 @@ class ReviewTests(unittest.TestCase):
         self.data["campaigns"].reverse()
         self.assertIn("初回セットからGoogle", report(self.data))
 
+    def test_case_table(self):
+        from cases import cases, summary
+
+        self.assertEqual(len(list(cases())), 12)
+        rows = summary()
+        self.assertIn("月初の支出が多い|1,050,000円", rows)
+        self.assertIn("月初の支出が少ない|890,000円", rows)
+        self.assertIn("購入が28件に回復|950,000円|**方針**　継続", rows)
+        self.assertEqual(
+            rows + "\n",
+            Path(__file__).with_name("cases.md").read_text(encoding="utf-8"),
+        )
+
     def test_published_result(self):
         expected = Path(__file__).with_name("result.md").read_text(encoding="utf-8")
         self.assertEqual(report(self.data) + "\n", expected)

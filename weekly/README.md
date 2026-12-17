@@ -6,6 +6,8 @@
 
 ![月末着地95万円とキャンペーン別の購入単価](overview.svg)
 
+[予算超過・回復中・計上待ちなど12通りの判断を見る](cases.md)
+
 ## 配分を変える前に確認すること
 
 | 案 | 適用する条件 | 主なリスク |
@@ -57,6 +59,7 @@ Python 3.10以上、標準ライブラリのみ。リポジトリのルートか
 
 ```sh
 python3 weekly/review.py
+python3 weekly/cases.py
 python3 weekly/test_review.py
 ```
 
