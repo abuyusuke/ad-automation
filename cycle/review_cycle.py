@@ -1,0 +1,175 @@
+"""食材宅配の架空例。日次から四半期までの判断を時点別に再現する。"""
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ACTIONS = {
+    "計上待ち": "集計担当が注文の反映を待ち、元の日付の件数を置き換える",
+    "計測異常": "計測担当が注文台帳と購入イベントを照合し、重複・欠落を解消する",
+    "設定変更": "運用担当が変更履歴を確認し、変更前後を分けて同条件の7日間を取り直す",
+}
+
+
+def read(name="input.json"):
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+def valid(pair):
+    return (
+        isinstance(pair, list)
+        and len(pair) == 2
+        and all(type(x) is int and x >= 0 for x in pair)
+    )
+
+
+def add(*pairs):
+    return [sum(values) for values in zip(*pairs)]
+
+
+def summary(pair):
+    cost, orders = pair
+    cpa = f"{(2*cost+orders)//(2*orders):,}円" if orders else "算出不可"
+    return f"{cost:,}円|{orders}件|{cpa}"
+
+
+def daily(days):
+    dates = [(date(2026, 9, 17) + timedelta(days=i)).isoformat() for i in range(7)]
+    if len(days) != 7 or sorted(str(r.get("date")) for r in days) != dates:
+        return ["集計担当が対象日の欠損・重複を確認する"]
+    issues = []
+    for row in days:
+        status = row.get("status")
+        if status != "確定":
+            issues.append(
+                f"{row['date']} {status}。" + ACTIONS.get(status, "集計担当が確定状況を確認する")
+            )
+        if not all(valid(row.get(k)) for k in ("search", "social")):
+            issues.append(f"{row['date']} 未取得。集計担当が元の費用・注文を再取得する")
+    return issues
+
+
+def report(d):
+    lines = [
+        "# 食材宅配の運用記録｜2026年7〜9月（架空）",
+        "",
+        "9月23日に翌週の配分を検討し、10月に結果を見直す例です。各時点で確認できた情報だけを使います。月次・四半期の手順は提案段階です。",
+        "",
+        "[保留時の例](exceptions.md) ｜ [判断の根拠と再現手順](README.md)",
+        "",
+        "## 9月23日　日次から週次へ",
+        "",
+    ]
+    days = sorted(d.get("days") or [], key=lambda r: str(r.get("date")))
+    issues = daily(days)
+    if issues:
+        return "\n".join(
+            lines
+            + ["**週次の変更・9月と四半期の評価を保留**", ""]
+            + ["- " + x for x in issues]
+            + ["", "9月24日に再確認。解消まで配分は維持し、未確定日をゼロ扱いしたり除外して比較したりしません。"]
+        )
+    search, social = [add(*(r[k] for r in days)) for k in ("search", "social")]
+    week = add(search, social)
+    lines += [
+        f"9月23日の実績は検索とMetaの合計で {summary(add(days[-1]['search'],days[-1]['social'])).replace('|',' ／ ')}（費用・初回購入・CPA）。単日で配分を変えず、週次へ引き渡します。",
+        "",
+        "7日分の費用と初回購入が確定。注文は重複なく一つの広告に割り当てた想定です。",
+        "",
+        "|9月17〜23日|費用|購入|CPA|",
+        "|---|---:|---:|---:|",
+        f"|検索・定期便|{summary(search)}|",
+        f"|Meta・初回セット|{summary(social)}|",
+        f"|合計|{summary(week)}|",
+        "",
+    ]
+    config = read("../weekly/example.json")
+    rows = config["campaigns"]
+    if config["as_of"] != days[-1]["date"] or any(
+        pair != [r["now"]["cost"], r["now"]["orders"]]
+        for pair, r in zip((search, social), rows)
+    ):
+        return "\n".join(
+            lines
+            + ["**週次の変更・月次と四半期の評価を保留**　週次入力と不一致。集計担当が9月24日に再計上分を照合し、週次入力と提案を更新します。"]
+        )
+    brand = d.get("brand_subset")
+    if not valid(brand) or any(a > b for a, b in zip(brand, search)):
+        return "\n".join(lines + ["判断保留。検索担当が9月24日に指名検索の内訳を確認します。"])
+    lines += [
+        "### 検索担当が確認すること",
+        "",
+        f"指名検索は定期便の内数で、費用・購入・CPAは {summary(brand).replace('|',' ／ ')}。合計には加えません。CPA差だけで削らず、9月24日に競合の出稿状況、自然検索への代替、指名の取りこぼしを確認します。",
+        "",
+        "「食材宅配 土曜日 指定」は配送日を選びたい意図と仮定。"
+        + (
+            "対象地域の案内と申込画面で土曜指定を確認済みという設定で、広告文案は「土曜日に受け取れる食材宅配」。"
+            if d.get("page_confirms_saturday") is True
+            else "配送条件の裏付けがないため広告文案は保留。"
+        )
+        + "「食材宅配 求人」は採用目的の可能性があるため、購入につながる語句を巻き込まないか検索担当が確認してから除外候補にします。配分テスト中はどちらも変更しません。",
+        "",
+        "### 9月24〜30日の配分案",
+        "",
+        "商品別の粗利・継続率を確認し、初回購入の価値が同じと扱える場合に限ります。[週次の3案](../weekly/result.md)のうち、運用担当が検索の追加需要と計測を確認し、責任者の承認後に初回セットから定期便へ1万円を移す案です。指名分は維持し、検索の追加分は一般語に限定します。媒体別平均を使った試算と一般語の追加獲得単価は異なり得ます。",
+        "",
+        "**戻し方**　9月25日に運用担当が消化と計測を確認。計測異常や予算超過の見込みがあれば試験を中断し、責任者の確認後に変更前の予算設定に戻します。週の配分は定期便15万円から14万円、初回セット13万円から14万円へ戻す想定です。既消化額は取り消せないため、残額を再計算して上限と配信状態を照合します。",
+        "",
+    ]
+    if d.get("approved") is not True:
+        return "\n".join(lines + ["未承認のため変更を保留。変更後の実績を使った評価には進みません。"])
+    lines += ["## 10月5日　9月の振り返りと10月方針（提案）", ""]
+    early, late = d.get("september_1_16"), d.get("september_24_30")
+    if d.get("september_closed") is not True or not all(map(valid, (early, late))):
+        return "\n".join(
+            lines + ["9月が未確定のため月次・四半期の評価を保留。集計担当が10月6日に未反映分を確認し、該当期間を差し替えて再集計します。"]
+        )
+    month = add(early, week, late)
+    lines += [
+        "|9月|費用|購入|CPA|",
+        "|---|---:|---:|---:|",
+        f"|1〜16日|{summary(early)}|",
+        f"|17〜23日|{summary(week)}|",
+        f"|24〜30日|{summary(late)}|",
+        f"|月計|{summary(month)}|",
+        "",
+        f"承認後の週は{late[1]}件。維持した場合の56件は未観測の試算で、差を変更の効果とは断定できません。月間目標CPA 4,500円に対し、"
+        + ("未達です。" if not month[1] or month[0] > 4500 * month[1] else "目標以内です。")
+        + "10月は追加増額を保留。運用担当が10月12日に計上確定、販促、検索需要、他の変更を確認し、同じ曜日構成で比較期間を延ばします。",
+        "",
+        "## 10月6日　7〜9月の評価と次の四半期（提案）",
+        "",
+    ]
+    prior = [d.get("july"), d.get("august")]
+    if d.get("prior_months_closed") is not True or not all(map(valid, prior)):
+        return "\n".join(
+            lines + ["四半期の評価を保留。集計担当が10月7日に不足月を照合します。確定した月だけで四半期全体の効率を評価しません。"]
+        )
+    quarter = add(*prior, month)
+    lines += [
+        "|月|費用|購入|CPA|",
+        "|---|---:|---:|---:|",
+        f"|7月|{summary(prior[0])}|",
+        f"|8月|{summary(prior[1])}|",
+        f"|9月|{summary(month)}|",
+        f"|四半期|{summary(quarter)}|",
+        "",
+        "月ごとのCPAを平均せず、全費用を全購入数で割ります。9月末の1週間だけの変更から四半期の差は説明できません。責任者は10月13日に季節性・販促と商品別粗利を確認。次期の恒久的な増額は見送り、計測と配分が安定した後に、同じ配分で配送曜日を訴求する広告文だけを比較する案です。追加予算は0円。購入率や採算が悪化した場合は運用担当が試験を止め、元の広告文と配信状態を確認します。",
+    ]
+    return "\n".join(lines)
+
+
+def exceptions():
+    lines = ["# 日次の異常が残った場合（架空）", "", "|9月23日の状態|9月24日の確認と判断|", "|---|---|"]
+    for status in ACTIONS:
+        d = read()
+        d["days"][-1]["status"] = status
+        issue = daily(d["days"])[0].split("。", 1)[1]
+        lines.append(f"|{status}|週次の変更と月次・四半期の評価を保留。{issue}|")
+    return "\n".join(lines + ["", "[確定した場合の記録](result.md) ｜ [実行手順](README.md)"])
+
+
+if __name__ == "__main__":
+    import sys
+
+    print(exceptions() if "--exceptions" in sys.argv else report(read()))

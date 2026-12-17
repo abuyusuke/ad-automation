@@ -10,6 +10,8 @@ Google 広告と Meta 広告の運用で、実績の集計から施策の検討�
 
 [週次レポートを見る](weekly/result.md)　·　[判断の根拠とコード](weekly/README.md)　·　[API と MCP の使い分け](docs/integration.md)
 
+[日次から四半期までの運用例](cycle/result.md)　·　[変更を保留する3例](cycle/exceptions.md)　·　[再現手順](cycle/README.md)
+
 ## 月末の予算は計画どおり。購入単価が上がった今、翌週の配分を変えるか？
 
 架空の食材宅配サービスを例に、週次レビューの流れを紹介します。
