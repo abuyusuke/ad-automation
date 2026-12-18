@@ -1,8 +1,18 @@
 import unittest
+from unittest.mock import patch
 from review import midmonth, report, sample
 
 
 class WeeklyChart(unittest.TestCase):
+    def test_edited_sample_file(self):
+        changed = sample()
+        changed["campaigns"][1]["now"]["orders"] = 22
+        with patch("review.sample", return_value=changed) as load:
+            output = report(load())
+        self.assertIn("280,000円 ÷ 57件", output)
+        self.assertNotIn("week.svg", output)
+        self.assertNotIn("購入が7件減", output)
+
     def test_published_example(self):
         d = sample()
         self.assertEqual(d["as_of"], "2026-09-23")

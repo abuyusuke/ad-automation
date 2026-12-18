@@ -43,9 +43,13 @@ def summary():
         "",
         "[通常の週](result.md)から毎回一つの入力だけを変更した架空例です。月初の費用は9月1〜9日の合計、購入数の変更は初回セットの今週分です。着地は案件全体の見込みです。",
         "",
-        "|変更条件|月末着地|プログラムの判断|担当者の確認例|",
-        "|---|---:|---|---|",
+        "月予算は100万円、消化目標は95万円です。各表の右端に運用担当が確認する内容を示します。",
     ]
+    groups = {
+        "**方針": ("予算と購入単価から方針を決める", []),
+        "【未確認】**施策判断": ("注文や計測を確認するまで施策を保留する", []),
+        "【未確認】**判断保留": ("配信状況や購入件数を確認してから再評価する", []),
+    }
     for title, d, follow in cases():
         result = report(d).splitlines()
         forecast = (
@@ -54,17 +58,34 @@ def summary():
         decision = next(
             line
             for line in result
-            if line.startswith(("**方針", "【未確認】**判断保留", "【未確認】**施策判断"))
+            if line.startswith(tuple(groups))
         )
         if "**判断保留" in decision:
             decision += "　" + result[result.index(decision) + 1].removeprefix("- ")
         if "**維持**" in "\n".join(result):
             decision += " 試験条件がそろうまでは維持。"
-        owner = d["review_plan"]["owner"]
-        lines.append(f"|{title}|{forecast}|{decision}|{owner}。{follow}|")
+        _, rows = next(value for prefix, value in groups.items() if decision.startswith(prefix))
+        rows.append(f"|{title}|{forecast}|{decision}|{follow}|")
+    for heading, rows in groups.values():
+        lines += [
+            "", f"## {heading}", "",
+            "|変更条件|月末見込み|プログラムの判断|運用担当の確認例|",
+            "|---|---:|---|---|",
+            *rows,
+        ]
     lines += [
         "",
-        "【確認手順】9月24日に運用担当が配信と計測を確認。各案の実行は予算責任者の承認後です。計測異常、または10月1日以降の計上確定時に期間CPAが変更前の5,000円を上回る場合は元の配分・配信状態を復元し、既消化額と残額を照合します。変更を保留した場合は未解決の条件を先に確認します。",
+        "## 変更後の確認と復旧",
+        "",
+        "変更には予算責任者の承認が必要です。保留中は未解決の条件を先に確認します。",
+        "",
+        "| 時点 | 運用担当が確認すること |",
+        "|---|---|",
+        "| 9月24日 | 配信と計測を確認。期間中に計測異常があれば、計上確定を待たずに復旧を相談 |",
+        "| 10月1日以降 | 計上確定後、変更後の期間CPAが変更前の確定週のCPAを上回れば復旧を相談 |",
+        "| 復旧時 | 他の担当者の変更がないことを照合。予算責任者の再承認後に元の配分・配信状態を復元し、既消化額と残額を照合 |",
+        "",
+        "比較の基準は例ごとに変わります。通常の週は28万円 ÷ 56件で5,000円、初回セットが28件に回復した例は28万円 ÷ 63件で約4,444円です。購入数が未取得の間は基準を確定できません。",
     ]
     lines += ["", "[条件の変更箇所](cases.py) ｜ [判断の実装](review.py) ｜ [前提と判定基準](README.md)"]
     return "\n".join(lines)

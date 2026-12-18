@@ -32,3 +32,7 @@ python3 analysis_demo/test_analysis.py
 ```
 
 [媒体の判定](features.py) ｜ [計測の判定](measurement.py) ｜ [テスト](test_analysis.py) ｜ [連携設計](../docs/integration.md)
+
+### 再確認のタイミング
+
+掲載日は確認時点を表します。変更に着手する前に、技術担当が公式の終了予定と利用中のAPIバージョンを再照合します。確認できない間は切り替えを保留し、影響する処理と代替手順を確認します。

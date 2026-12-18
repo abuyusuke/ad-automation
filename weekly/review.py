@@ -1,5 +1,6 @@
 """連続する2週の実績と当月の着地を基に、翌日から最大7日間の配分を比較する。"""
 import calendar
+import hashlib
 import json
 from datetime import date, timedelta
 from fractions import Fraction as F
@@ -251,18 +252,90 @@ def assess(data):
         lines[2] = "【見込み】" + lines[2]
     lines += ["", f"[判定条件と計算方法](README.md) ｜ [入力例]({source}) ｜ [集計処理](review.py)"]
     # 固定の図は同梱の架空例だけに使う。異なる入力には表示しない。
-    if data == sample() and "判断を保留" not in "\n".join(lines):
-        lines[2:2] = [
-            "**翌週の配分は各14万円を維持します。** 前週より購入が7件減り、全件がMetaの初回セットでの減少です。検索に予算を移して購入が増えるかは未確認です。",
+    # 入力ファイルを書き換えた場合にも、作図時の内容と比較する。
+    fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    if fingerprint == "72ea22be093eec78c38f795371dd03b71f2bb86426fca70a0aa3e151b26797f4" and "判断を保留" not in "\n".join(lines):
+        return present_example(lines, False)
+    if fingerprint == "657e3046cea9923ce0e4de9632a8cd53ea1519c6c1966b1a364ef7c2e7fbb567" and "判断を保留" not in "\n".join(lines):
+        return present_example(lines, True)
+    return lines
+
+
+def present_example(lines, mid):
+    """同梱例の計算記録を残し、判断と詳細を分けて表示する。"""
+    def start(prefix):
+        return next(i for i, line in enumerate(lines) if line.startswith(prefix))
+
+    def details(title, items):
+        return [f"<details><summary>{title}</summary>", "", *items, "", "</details>", ""]
+
+    conditions = start("【条件】消化下限")
+    policy = start("**方針**")
+    approval = start("各商品の")
+    options = start("【仮定】以下")
+    restore = start("【復旧】")
+    changes = start("## 【実績】変化")
+    intro = [lines[0], ""]
+    if mid:
+        intro += [
+            "**9月18〜24日は3キャンペーンの配分を維持します。** 月予算175万円の別の架空例です。"
+            "翌週の38万5,000円をどう配分するか検討し、その後の6日間は33万1,000円で固定します。",
+            "",
+            "|項目|実績・予測|目標との差|",
+            "|---|---:|---:|",
+            "|月末の広告費|93万円 ＋ 71万6,000円 ＝ 164万6,000円|目標166万2,500円まで1万6,500円|",
+            "|9月11〜17日の購入単価|38万5,000円 ÷ 77件 ＝ 5,000円|目標4,500円より500円高い|",
+            "",
+            *lines[start("## 【見込み】月末まで"):conditions],
+            "95%は消化の目安です。上限までは10万4,000円あり、目安に届かせるための増額はしません。"
+            "仮に販促で最後の6日間が45万円に上振れすれば、月計176万5,000円です。"
+            "実行前に残期間の計画を少なくとも1万5,000円減らすか、予算増額を相談します。",
+            "",
+        ]
+    else:
+        intro += [
+            "**9月24〜30日はGoogle検索とMetaに各14万円を維持します。** "
+            "前週より購入が7件減り、全件がMetaの初回セットでの減少です。"
+            "検索に予算を移して購入が増えるかは未確認です。",
             "",
             "![9月17〜23日の初回購入はGoogle検索35件、Meta21件。前週は35件と28件。](../reports/week.svg)",
             "",
-            "[広告主向け週報](../reports/weekly.md)　｜　[試験を別途承認した場合の月報](../reports/monthly.md)",
-            "",
             "## 予算の見通しと判断の根拠",
             "",
+            "|確認項目|実績・見込み|判断|",
+            "|---|---|---|",
+            "|9月の広告費|23日まで67万円 ＋ 残り7日で28万円|**95万円**。月予算100万円の95%で計画どおり|",
+            "|9月17〜23日の購入単価|28万円 ÷ 56件 ＝ **5,000円**|目標4,500円を11.1%、前週4,444円を12.5%上回る|",
+            "|Metaの購入率|クリックは両週700回。購入率は4% → 3%|9月24日に注文の計上と購入画面を確認|",
+            "",
+            "[広告主向け週報](../reports/weekly.md)　｜　[試験を別途承認した場合の月報](../reports/monthly.md)",
+            "",
         ]
-    return lines
+    intro += [
+        "## なぜ配分を維持するのか",
+        "",
+        "平均の購入単価だけを見ると、Metaから検索に予算を移す案が候補です。"
+        "ただし、検索で2件増えてもMetaで4件失えば、全体では2件減ります。"
+        "増減する1万円分の効果を確認できていないため、配分の変更は見送ります。",
+        "",
+        "検索担当は指名分を維持し、一般語で配信を増やせるか確認します。"
+        "試験には予算責任者の別途承認が必要です。2万円案は比較専用です。",
+        "",
+        *lines[options+2:options+4],
+        "両媒体で今の平均単価が続くと仮定した試算です。", "",
+        *lines[options+4:restore],
+        "## 計算と承認条件", "",
+    ]
+    end = start("## 【見込み】月末まで") if mid else conditions
+    return [
+        *intro,
+        *details("予算の計算と集計期間", lines[2:end-1]),
+        *details("媒体別の実績と購入率の変化", lines[changes+2:-2]),
+        *details("再配分の候補を選ぶ基準と指名検索の扱い", lines[conditions:policy+3]),
+        *details("試験前の確認事項と購入が減る例", lines[approval:options+1]),
+        *details("試験後の確認日と元の配分に戻す条件", lines[policy+4:approval]+lines[restore:changes-1]),
+        lines[-1],
+    ]
 
 
 def evaluate(d, rows, lines, band, total, base, window):

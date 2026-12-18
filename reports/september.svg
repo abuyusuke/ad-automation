@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="316" viewBox="0 0 720 316" font-family="Hiragino Sans, Yu Gothic, sans-serif" fill="#123956" role="img">
+<title>9月の購入単価。17日以降の2週は目標を超過</title>
+<rect width="720" height="316" rx="14" fill="#f3f7fa"/>
+<text x="28" y="43" font-size="24" font-weight="700">17日以降の2週は目標超過</text>
+<text x="692" y="42" font-size="19" text-anchor="end">週別の購入単価｜各週28万円</text>
+<path d="M94 258H685M94 178H685" stroke="#b0c6d6"/>
+<path d="M94 114H686" stroke="#a63b11" stroke-width="2" stroke-dasharray="5 5"/>
+<path d="M148 115.78L377 98L606 100.81" fill="none" stroke="#123956" stroke-width="4"/>
+<circle cx="148" cy="115.78" r="6"/><circle cx="377" cy="98" r="6"/><circle cx="606" cy="100.81" r="6"/>
+<g text-anchor="middle" font-size="21" font-weight="700"><text x="148" y="94">4,444円</text><text x="377" y="78">5,000円</text><text x="606" y="81">4,912円</text></g>
+<g font-size="19" text-anchor="end"><text x="84" y="265">0円</text><text x="84" y="185">2,500円</text><text x="681" y="145" fill="#a63b11">目標 4,500円</text></g>
+<g font-size="20" text-anchor="middle"><text x="148" y="292">9月10〜16日</text><text x="377" y="292">17〜23日</text><text x="606" y="292">24〜30日</text></g>
+</svg>

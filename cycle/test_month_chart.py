@@ -1,8 +1,22 @@
 import unittest
+from unittest.mock import patch
 from review_cycle import read, report
 
 
 class MonthlyChart(unittest.TestCase):
+    def test_edited_input_file(self):
+        changed = read()
+        changed["august"] = [960000, 199]
+
+        def load(name="input.json"):
+            return changed if name == "input.json" else read(name)
+
+        with patch("review_cycle.read", side_effect=load) as current:
+            output = report(current())
+        self.assertIn("|8月|960,000円|199件|", output)
+        self.assertNotIn("month.svg", output)
+        self.assertNotIn("8月と購入数は同じ", output)
+
     def test_published_example(self):
         d = read()
         self.assertEqual(d["july"], [900000, 210])

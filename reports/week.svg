@@ -5,31 +5,32 @@
 <rect x="24" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="40" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">広告費</text>
 <text x="40" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">28万円</text>
-<text x="40" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前週と同額</text>
+<text x="40" y="176" font-size="20" fill="#42617a" font-weight="700" text-anchor="start">前週と同額</text>
 <rect x="251" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="267" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">初回購入</text>
 <text x="267" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">56件</text>
-<text x="267" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前週比 −7件</text>
+<text x="267" y="176" font-size="20" fill="#a63b11" font-weight="700" text-anchor="start">前週比 −7件</text>
 <rect x="478" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="494" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">購入単価</text>
 <text x="494" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">5,000円</text>
-<text x="494" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前週比 +12.5%</text>
+<text x="494" y="176" font-size="20" fill="#42617a" font-weight="700" text-anchor="start">前週比 +12.5%</text>
 <text x="26" y="239" font-size="22" fill="#123956" font-weight="700" text-anchor="start">媒体別の初回購入数</text>
 <text x="694" y="239" font-size="19" fill="#42617a" font-weight="400" text-anchor="end">前週  9月10日〜16日</text>
 <text x="26" y="304" font-size="22" fill="#123956" font-weight="700" text-anchor="start">Google 検索</text>
 <text x="208" y="280" font-size="19" fill="#42617a" font-weight="400" text-anchor="end">前週</text>
-<rect x="223" y="259" width="350" height="26" fill="#b0c6d6" rx="4"/>
-<text x="585" y="281" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">35件</text>
+<rect x="223" y="259" width="315" height="26" fill="#b0c6d6" rx="4"/>
+<text x="550" y="281" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">35件</text>
 <text x="208" y="317" font-size="19" fill="#42617a" font-weight="400" text-anchor="end">今週</text>
-<rect x="223" y="296" width="350" height="26" fill="#123956" rx="4"/>
-<text x="585" y="318" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">35件</text>
-<text x="694" y="305" font-size="21" fill="#006e68" font-weight="700" text-anchor="end">±0件</text>
+<rect x="223" y="296" width="315" height="26" fill="#123956" rx="4"/>
+<text x="550" y="318" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">35件</text>
+<text x="694" y="305" font-size="21" fill="#42617a" font-weight="700" text-anchor="end">±0件</text>
 <text x="26" y="400" font-size="22" fill="#123956" font-weight="700" text-anchor="start">Meta</text>
 <text x="208" y="376" font-size="19" fill="#42617a" font-weight="400" text-anchor="end">前週</text>
-<rect x="223" y="355" width="280" height="26" fill="#b0c6d6" rx="4"/>
-<text x="515" y="377" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">28件</text>
+<rect x="223" y="355" width="252" height="26" fill="#b0c6d6" rx="4"/>
+<text x="487" y="377" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">28件</text>
 <text x="208" y="413" font-size="19" fill="#42617a" font-weight="400" text-anchor="end">今週</text>
-<rect x="223" y="392" width="210" height="26" fill="#123956" rx="4"/>
-<text x="445" y="414" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">21件</text>
-<text x="694" y="401" font-size="21" fill="#006e68" font-weight="700" text-anchor="end">−7件</text>
+<rect x="223" y="392" width="189" height="26" fill="#123956" rx="4"/>
+<text x="424" y="414" font-size="21" fill="#112e44" font-weight="700" text-anchor="start">21件</text>
+<text x="694" y="401" font-size="21" fill="#a63b11" font-weight="700" text-anchor="end">−7件</text>
+<text x="26" y="449" font-size="19" fill="#42617a">全体の購入単価は目標4,500円を500円上回りました。</text>
 </svg>

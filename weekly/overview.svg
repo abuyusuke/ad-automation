@@ -1,19 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="234" viewBox="0 0 920 234" role="img" aria-labelledby="title">
-<title id="title">架空の9月の予算着地と9月17日から23日のキャンペーン別CPA</title>
-<rect width="920" height="234" rx="14" fill="#f2f6fa"/>
-<path d="M456 24V210" stroke="#c4d2df"/>
-<g font-family="sans-serif" fill="#112b44" font-size="16">
-<g font-weight="bold" font-size="21"><text x="26" y="40">9月の予算着地　95万円</text><text x="485" y="40">今週の購入単価</text></g>
-<text x="26" y="77">9月23日まで</text><text x="286" y="77">残り7日</text>
-<rect x="26" y="92" width="268" height="44" fill="#116863"/><rect x="294" y="92" width="112" height="44" fill="#a6ddd5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="256" viewBox="0 0 920 256" role="img" aria-labelledby="title">
+<title id="title">架空の9月末の広告費見込みと9月17日から23日のキャンペーン別CPA</title>
+<rect width="920" height="256" rx="14" fill="#f2f6fa"/>
+<path d="M456 24V232" stroke="#c4d2df"/>
+<g font-family="Hiragino Sans, Yu Gothic, Noto Sans CJK JP, sans-serif" fill="#112b44" font-size="16">
+<g font-weight="bold" font-size="21"><text x="26" y="40">9月末の広告費見込み　95万円</text><text x="485" y="40">9月17〜23日の購入単価</text></g>
+<text x="26" y="77">9月23日まで</text><text x="302" y="77">残り7日</text>
+<rect x="386" y="82" width="40" height="76" fill="#d7e0e8"/>
+<rect x="26" y="92" width="268" height="44" fill="#123956"/><rect x="294" y="92" width="112" height="44" fill="#c5daeb"/>
 <text x="45" y="120" fill="white">実績 67万円</text><text x="302" y="120">予測 28万円</text>
 <path d="M26 147H426M386 142v10M426 142v10" stroke="#45627a"/>
-<path d="M406 84V141" stroke="#112b44" stroke-width="2"/>
-<text x="26" y="177">0</text><text x="426" y="177" text-anchor="end">許容範囲 90〜100万円</text>
-<text x="26" y="211" fill="#45627a">月予算 100万円　目標 95%</text>
+<path d="M406 82V158" stroke="#112b44" stroke-dasharray="3 3" stroke-width="2"/>
+<text x="26" y="180">0</text><text x="426" y="180" text-anchor="end">許容範囲 90〜100万円</text>
+<text x="54" y="180" fill="#45627a">月予算 100万円</text>
 <text x="485" y="94">定期便</text><text x="485" y="149">初回セット</text>
-<rect x="578" y="73" width="144" height="29" fill="#116863"/><rect x="578" y="128" width="240" height="29" fill="#b14b26"/>
-<text x="712" y="94" fill="white" text-anchor="end">4,000円</text><text x="808" y="149" fill="white" text-anchor="end">6,667円</text>
+<rect x="578" y="73" width="144" height="29" fill="#123956"/><rect x="578" y="128" width="240" height="29" fill="#123956"/>
+<text x="712" y="94" fill="white" text-anchor="end">4,000円</text><text x="829" y="149" fill="#a63b11" font-weight="700">6,667円</text>
 <path d="M740 60V174" stroke="#112b44" stroke-dasharray="5 3" stroke-width="2"/>
-<text x="740" y="201" text-anchor="middle">目標 4,500円</text>
+<path d="M740 128V157" stroke="white" stroke-dasharray="5 3" stroke-width="2"/>
+<text x="740" y="201" text-anchor="middle">全体目標 4,500円</text>
+<text x="26" y="210" fill="#42617a">目標は月予算の95%（95万円）</text>
+<text x="26" y="237" fill="#42617a">残り7日は1日4万円と仮定</text>
 </g></svg>

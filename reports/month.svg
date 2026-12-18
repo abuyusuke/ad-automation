@@ -1,30 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="464" viewBox="0 0 720 464" role="img" font-family="Hiragino Sans, Yu Gothic, Noto Sans CJK JP, sans-serif"><title>月報　初回購入の獲得費用　2026年9月1日〜30日</title>
-<rect x="0" y="0" width="720" height="464" fill="#f3f7fa" rx="14"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="546" viewBox="0 0 720 546" role="img" font-family="Hiragino Sans, Yu Gothic, Noto Sans CJK JP, sans-serif"><title>月報　初回購入の獲得費用　2026年9月1日〜30日</title>
+<rect x="0" y="0" width="720" height="546" fill="#f3f7fa" rx="14"/>
 <text x="26" y="43" font-size="26" fill="#123956" font-weight="700" text-anchor="start">月報　初回購入の獲得費用</text>
 <text x="694" y="43" font-size="20" fill="#42617a" font-weight="400" text-anchor="end">2026年9月1日〜30日</text>
 <rect x="24" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="40" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">広告費</text>
 <text x="40" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">95万円</text>
-<text x="40" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前月比 −1万円</text>
+<text x="40" y="176" font-size="20" fill="#42617a" font-weight="700" text-anchor="start">前月比 −1万円</text>
 <rect x="251" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="267" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">初回購入</text>
 <text x="267" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">200件</text>
-<text x="267" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前月と同数</text>
+<text x="267" y="176" font-size="20" fill="#42617a" font-weight="700" text-anchor="start">前月と同数</text>
 <rect x="478" y="65" width="218" height="131" fill="#ffffff" rx="10"/>
 <text x="494" y="98" font-size="20" fill="#42617a" font-weight="400" text-anchor="start">購入単価</text>
 <text x="494" y="140" font-size="34" fill="#123956" font-weight="700" text-anchor="start">4,750円</text>
-<text x="494" y="176" font-size="20" fill="#006e68" font-weight="700" text-anchor="start">前月比 −50円</text>
-<text x="26" y="238" font-size="22" fill="#123956" font-weight="700" text-anchor="start">月別の購入単価</text>
-<text x="694" y="238" font-size="21" fill="#006e68" font-weight="700" text-anchor="end">9月目標  4,500円</text>
-<text x="26" y="285" font-size="22" fill="#42617a" font-weight="700" text-anchor="start">7月</text>
-<rect x="98" y="260" width="428.6" height="30" fill="#b0c6d6" rx="4"/>
-<text x="594" y="284" font-size="22" fill="#112e44" font-weight="700" text-anchor="start">4,286円</text>
-<text x="26" y="339" font-size="22" fill="#42617a" font-weight="700" text-anchor="start">8月</text>
-<rect x="98" y="314" width="480.0" height="30" fill="#b0c6d6" rx="4"/>
-<text x="594" y="338" font-size="22" fill="#112e44" font-weight="700" text-anchor="start">4,800円</text>
-<text x="26" y="393" font-size="22" fill="#42617a" font-weight="700" text-anchor="start">9月</text>
-<rect x="98" y="368" width="475.0" height="30" fill="#123956" rx="4"/>
-<text x="594" y="392" font-size="22" fill="#112e44" font-weight="700" text-anchor="start">4,750円</text>
-<path d="M548 251V411" stroke="#006e68" stroke-width="4" stroke-dasharray="5 5"/>
-<text x="26" y="441" font-size="21" fill="#006e68" font-weight="700" text-anchor="start">9月の購入単価は目標を250円上回りました。</text>
+<text x="494" y="176" font-size="20" fill="#42617a" font-weight="700" text-anchor="start">前月比 −50円</text>
+<g font-size="22" fill="#123956" font-weight="700">
+<text x="26" y="238">月別の購入単価</text>
+<text x="694" y="238" text-anchor="end" fill="#a63b11">9月は目標を250円超過</text>
+</g>
+<path d="M105 310H680 M105 406H680 M105 502H680" stroke="#ccd8e1"/>
+<g text-anchor="end" font-size="18" fill="#42617a">
+<text x="94" y="316">5,000円</text>
+<text x="94" y="412">2,500円</text>
+<text x="94" y="508">0円</text>
+</g>
+<path d="M150 337.43L370 317.68L590 319.6" fill="none" stroke="#123956" stroke-width="4"/>
+<g fill="#123956">
+<circle cx="150" cy="337.43" r="6"/>
+<circle cx="370" cy="317.68" r="6"/>
+<circle cx="590" cy="319.6" r="6"/>
+</g>
+<path d="M508 329.2H672" stroke="#a63b11" stroke-width="3" stroke-dasharray="3 5"/>
+<g text-anchor="middle" font-size="21" fill="#123956">
+<text x="590" y="360" fill="#a63b11">9月目標 4,500円</text>
+<g font-weight="700">
+<text x="150" y="300">4,286円</text>
+<text x="370" y="296">4,800円</text>
+<text x="590" y="296">4,750円</text>
+</g>
+<text x="150" y="533">7月</text>
+<text x="370" y="533">8月</text>
+<text x="590" y="533">9月</text>
+</g>
 </svg>
